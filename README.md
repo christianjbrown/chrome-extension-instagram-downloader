@@ -56,6 +56,7 @@ Then hit the reload arrow on the Christian's Instagram Downloader card in `chrom
 
 - **Single downloads land in Chrome's usual download folder.** No questions asked.
 - **Bulk downloads ask you for a folder,** once per tab (it forgets when you close the tab, on purpose). Each account goes in `<folder>/<username>/`, and anything already there is skipped, so running one again only fetches what's new. The panel shows which post it's on out of the account's total, with a progress bar, plus a second bar for the whole run when you're grabbing everyone you follow. 📊 Finding the total costs one extra call per account unless Instagram already sent it, and reruns that only look for new posts skip it.
+- **Delete it and it stays deleted.** 🗑️ Each account's folder gets a tiny hidden `.downloaded.txt` listing everything ever saved there, and **Download following** (or **Resume**) never fetches a listed file again, even if you've binned it. Files already in the folder go on the list too. Changed your mind? Take that file's line out of the list (Cmd+Shift+. shows hidden files in Finder), or use **Download all posts**, which still fetches anything missing.
 - **It asks for one permission,** `storage`, which is where a stopped bulk run keeps its place so **Resume** can carry on. That's your following list and when each account was last finished, on your machine only.
 - **It only runs on `www.instagram.com`,** so Chrome will say it can read and change your data there, and that's the whole list.
 

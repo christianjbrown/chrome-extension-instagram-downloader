@@ -9,7 +9,7 @@ import type {
   OverallProgress,
   RunReporter,
 } from "../ui/ports";
-import type { WriteOutcome } from "../saving/ports";
+import type { DownloadRecord, WriteOutcome } from "../saving/ports";
 import type { Counts } from "./counts";
 import type { RunState } from "./runState";
 
@@ -70,6 +70,17 @@ export interface ItemSaver {
     item: DownloadItem,
     signal: AbortSignal,
   ): Promise<WriteOutcome>;
+}
+
+/** Adds what a kind of run does with the record to the saver every run shares. */
+export type SaverLayers = (
+  saver: ItemSaver,
+  record: DownloadRecord,
+) => ItemSaver;
+
+/** Starts saving into one account's folder. */
+export interface SaverStarter {
+  start(folder: FileSystemDirectoryHandle): Promise<ItemSaver>;
 }
 
 /** Where an account has got to: the post, its total when known, and its files. */
