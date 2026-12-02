@@ -50,9 +50,11 @@ export const errorText = (): ErrorDescriber => ({
 export const signal = (): AbortSignal => new AbortController().signal;
 
 interface MemoryFile {
+  readonly kind: "file";
+  readonly name: string;
   getFile(): Promise<Blob>;
   createWritable(): Promise<{
-    write(blob: Blob): Promise<void>;
+    write(data: Blob | string): Promise<void>;
     close(): Promise<void>;
   }>;
 }
@@ -71,6 +73,11 @@ export class MemoryFolder {
     return Promise.resolve(folder);
   }
 
+  async *values(): AsyncGenerator<MemoryFile | MemoryFolder> {
+    for (const name of this.files.keys()) yield await this.getFileHandle(name);
+    yield* this.folders.values();
+  }
+
   getFileHandle(
     name: string,
     options?: { create?: boolean },
@@ -81,11 +88,13 @@ export class MemoryFolder {
       this.files.set(name, new Blob([]));
     }
     return Promise.resolve({
+      kind: "file",
+      name,
       getFile: () => Promise.resolve(this.files.get(name)!),
       createWritable: () =>
         Promise.resolve({
-          write: (blob: Blob) => {
-            this.files.set(name, blob);
+          write: (data: Blob | string) => {
+            this.files.set(name, new Blob([data]));
             return Promise.resolve();
           },
           close: () => Promise.resolve(),

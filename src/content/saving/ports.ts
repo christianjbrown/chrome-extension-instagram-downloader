@@ -51,3 +51,31 @@ export interface PickerOptions {
 export interface DirectoryChooser {
   show(options: PickerOptions): Promise<FileSystemDirectoryHandle>;
 }
+
+/** Which files have ever been saved into one folder, deleted since or not. */
+export interface DownloadRecord {
+  has(item: DownloadItem): boolean;
+  add(item: DownloadItem): Promise<void>;
+}
+
+export interface DownloadRecords {
+  open(folder: FileSystemDirectoryHandle): Promise<DownloadRecord>;
+}
+
+/** Where a folder's record is kept, as file names without their extensions. */
+export interface RecordFile {
+  /** Nothing when the folder has no record yet. */
+  read(folder: FileSystemDirectoryHandle): Promise<string[]>;
+  write(
+    folder: FileSystemDirectoryHandle,
+    stems: Iterable<string>,
+  ): Promise<void>;
+}
+
+export interface FolderContents {
+  /** The saved files in the folder that are not recorded yet, without extensions. */
+  unrecorded(
+    folder: FileSystemDirectoryHandle,
+    recorded: ReadonlySet<string>,
+  ): Promise<string[]>;
+}

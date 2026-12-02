@@ -62,7 +62,12 @@ function setup(
         totals,
         catchUp: new PinnedAwareCatchUp(),
       }),
-      saver: new PacedItemSaver(writer, pacer.sleeper, pacer.fileDelayMs),
+      savers: {
+        start: () =>
+          Promise.resolve(
+            new PacedItemSaver(writer, pacer.sleeper, pacer.fileDelayMs),
+          ),
+      },
       tallies: new BarTallies(new EnglishRunWording(), AccountCounts),
     }),
   };

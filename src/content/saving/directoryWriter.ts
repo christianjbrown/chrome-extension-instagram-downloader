@@ -1,4 +1,5 @@
 import type { DownloadItem } from "../../shared/media";
+import { unlessMissing } from "./missing";
 import {
   OUTCOME,
   type FetchBlob,
@@ -6,18 +7,6 @@ import {
   type WriteOutcome,
   type ItemWriter,
 } from "./ports";
-
-// What the File System Access API throws for a file that is not there.
-const notFoundErrorName = "NotFoundError";
-
-const isNotFound = (error: unknown): boolean =>
-  error instanceof DOMException && error.name === notFoundErrorName;
-
-// A file that is not there is a plain no; asking must not create it.
-function absent(error: unknown): false {
-  if (isNotFound(error)) return false;
-  throw error;
-}
 
 // Writes files into a folder the user chose. A file that fails is not
 // kept, so the next run tries it again.
@@ -27,15 +16,11 @@ export class DirectoryWriter implements ItemWriter {
     private readonly namer: FileNamer,
   ) {}
 
-  async exists(
+  exists(
     folder: FileSystemDirectoryHandle,
     item: DownloadItem,
   ): Promise<boolean> {
-    try {
-      return await this.hasContent(folder, item);
-    } catch (error) {
-      return absent(error);
-    }
+    return unlessMissing(() => this.hasContent(folder, item), false);
   }
 
   private async hasContent(

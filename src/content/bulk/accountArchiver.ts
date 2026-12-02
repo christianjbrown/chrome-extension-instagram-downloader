@@ -7,14 +7,21 @@ import type {
   ArchiveRequest,
   Archiver,
   ItemSaver,
+  SaverStarter,
   TallyStarter,
 } from "./ports";
 import type { Counts } from "./counts";
 
+// Where one account's files go, and how they get there.
+interface Destination {
+  readonly folder: FileSystemDirectoryHandle;
+  readonly saver: ItemSaver;
+}
+
 export interface ArchiverDependencies {
   readonly files: MediaFiles;
   readonly pages: AccountPages;
-  readonly saver: ItemSaver;
+  readonly savers: SaverStarter;
   readonly tallies: TallyStarter;
 }
 
@@ -27,19 +34,21 @@ export class AccountArchiver implements Archiver {
     const folder = await request.folder.getDirectoryHandle(request.username, {
       create: true,
     });
+    const saver = await this.deps.savers.start(folder);
     const tally = this.deps.tallies.start(request.reporter);
     tally.begin();
     await this.deps.pages.walk(request, {
       total: (total) => {
         tally.total(total);
       },
-      page: (result) => this.writePage(folder, result, tally, request),
+      page: (result) =>
+        this.writePage({ folder, saver }, result, tally, request),
     });
     return tally.finish();
   }
 
   private async writePage(
-    folder: FileSystemDirectoryHandle,
+    destination: Destination,
     result: PostsPage,
     tally: AccountTally,
     request: ArchiveRequest,
@@ -47,18 +56,18 @@ export class AccountArchiver implements Archiver {
     const before = tally.saved();
     tally.unreadable(result.unreadable);
     for (const media of result.items)
-      await this.writeMedia(folder, media, tally, request);
+      await this.writeMedia(destination, media, tally, request);
     return tally.saved() - before;
   }
 
   private async writeMedia(
-    folder: FileSystemDirectoryHandle,
+    { folder, saver }: Destination,
     media: InstagramMedia,
     tally: AccountTally,
     { username, signal }: ArchiveRequest,
   ): Promise<void> {
     tally.nextPost();
     for (const item of this.deps.files.items(media, username))
-      tally.file(await this.deps.saver.save(folder, item, signal));
+      tally.file(await saver.save(folder, item, signal));
   }
 }

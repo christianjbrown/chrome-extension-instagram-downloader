@@ -10,6 +10,11 @@ import { FollowingDownloader } from "./bulk/followingDownloader";
 import { FollowingLister } from "./bulk/followingLister";
 import { PanelFollowingProgress } from "./bulk/followingProgress";
 import { PacedItemSaver } from "./bulk/itemSaver";
+import {
+  RecordedSavers,
+  RecordingSaver,
+  UnrecordedOnlySaver,
+} from "./bulk/recordedSavers";
 import { GatedPostTotals } from "./bulk/postTotals";
 import { FollowedAccountsResume } from "./bulk/resumePolicy";
 import {
@@ -26,6 +31,9 @@ import { TimerSleeper } from "./pacing/sleeper";
 import { DirectoryWriter } from "./saving/directoryWriter";
 import { blobFetcher } from "./saving/fetchBlob";
 import { SafeFileNamer } from "./saving/fileNamer";
+import { SavedFolderContents } from "./saving/folderContents";
+import { FolderRecords } from "./saving/folderRecords";
+import { TextRecordFile } from "./saving/recordFile";
 import { FolderPicker } from "./saving/folderPicker";
 import { MemoryFolderStore } from "./saving/folderStore";
 import { WindowDirectoryPicker } from "./saving/windowPicker";
@@ -41,14 +49,11 @@ import type {
   JobRunner,
   RunProgress,
   RunStateStore,
+  SaverLayers,
+  SaverStarter,
 } from "./bulk/ports";
 import { EnglishRunWording } from "./bulk/progressText";
-import type {
-  FetchBlob,
-  FileNamer,
-  FolderSource,
-  ItemWriter,
-} from "./saving/ports";
+import type { FetchBlob, FileNamer, FolderSource } from "./saving/ports";
 import type { ContentEnvironment, Wiring } from "./wiring";
 
 // The words of every bulk download.
@@ -120,11 +125,40 @@ function folderSource(env: ContentEnvironment): FolderSource {
 
 type Stops = ReturnType<typeof stopPolicies>;
 
+// Every run records what it saves.
+const recording: SaverLayers = (saver, record) =>
+  new RecordingSaver(saver, record);
+
+// A following run also passes over whatever was recorded before, so a file
+// deleted since stays deleted. Download all posts still fetches it, since that
+// account was asked for by name.
+const skippingRecorded: SaverLayers = (saver, record) =>
+  new UnrecordedOnlySaver(recording(saver, record), record);
+
+// Starts saving an account's files, with what the kind of run adds to it.
+function saverStarter(
+  pacer: Pacer,
+  fetchBlob: FetchBlob,
+  namer: FileNamer,
+): (layers: SaverLayers) => SaverStarter {
+  const records = new FolderRecords(
+    new TextRecordFile(),
+    new SavedFolderContents(),
+    namer,
+  );
+  const saver = new PacedItemSaver(
+    new DirectoryWriter(fetchBlob, namer),
+    pacer.sleeper,
+    pacer.fileDelayMs,
+  );
+  return (layers) => new RecordedSavers(records, saver, layers);
+}
+
 // Saves one account's posts, paced, counting what it saved.
 function accountArchiver(
   wiring: Wiring,
   pacer: Pacer,
-  writer: ItemWriter,
+  savers: SaverStarter,
   stops: Stops,
 ): Archiver {
   const { bridge } = wiring;
@@ -136,7 +170,7 @@ function accountArchiver(
       totals: new GatedPostTotals(bridge, pacer.gate, stops.stopOrBlock),
       catchUp: new PinnedAwareCatchUp(),
     }),
-    saver: new PacedItemSaver(writer, pacer.sleeper, pacer.fileDelayMs),
+    savers,
     tallies: new BarTallies(RUN_WORDING, AccountCounts),
   });
 }
@@ -170,14 +204,18 @@ export function bulk(wiring: Wiring): BulkParts {
   const namer = new SafeFileNamer();
   const fetchBlob = blobFetcher((url) => env.window.fetch(url), mediaUrls);
   const stops = stopPolicies();
-  const archiver = accountArchiver(
+  const savers = saverStarter(pacer, fetchBlob, namer);
+  const archiver = accountArchiver(wiring, pacer, savers(recording), stops);
+  const runs = new RunStore(env.storage);
+  const following = followingRunner(
     wiring,
     pacer,
-    new DirectoryWriter(fetchBlob, namer),
+    {
+      archiver: accountArchiver(wiring, pacer, savers(skippingRecorded), stops),
+      runs,
+    },
     stops,
   );
-  const runs = new RunStore(env.storage);
-  const following = followingRunner(wiring, pacer, { archiver, runs }, stops);
   const folders = folderSource(env);
   const runner = jobRunner(wiring, folders);
   return {
