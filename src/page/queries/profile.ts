@@ -1,4 +1,5 @@
 // Reads an account's profile by its id with Instagram's own profile query.
+import { UserFacingError } from "../../shared/plainWords";
 import {
   hasUsername,
   isJsonObject,
@@ -36,7 +37,7 @@ export class ProfileByIdQuery implements ProfileQuery {
       enable_integrity_filters: true,
     });
     const user = field(data, RESPONSE_KEYS.user);
-    if (!hasUsername(user)) throw new Error(text.accountNotFound);
+    if (!hasUsername(user)) throw new UserFacingError(text.accountNotFound);
     return {
       username: user.username,
       profilePicUrl: profilePicture(user),

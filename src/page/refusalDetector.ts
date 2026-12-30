@@ -32,12 +32,19 @@ export class TooManyRequestsSign implements RefusalDetector {
   }
 }
 
-/** Worded the way Instagram words a refusal. */
+const causeOf = (error: unknown): unknown =>
+  error instanceof Error ? error.cause : undefined;
+
+/** Worded the way Instagram words a refusal, in the error or in its cause. */
 export class RefusalWordingSign implements RefusalDetector {
   constructor(private readonly wordings: readonly RegExp[]) {}
 
   isRefusal(error: unknown): boolean {
-    const message = errorMessage(error);
+    return [error, causeOf(error)].some((said) => this.isWorded(said));
+  }
+
+  private isWorded(said: unknown): boolean {
+    const message = errorMessage(said);
     return this.wordings.some((wording) => wording.test(message));
   }
 }

@@ -1,4 +1,5 @@
 // Looks a post up by its id through Instagram's own post query.
+import { UserFacingError } from "../../shared/plainWords";
 import { MODULES, POST_BY_ID_MEMBER, RESPONSE_KEYS } from "../instagramApi";
 import { isMediaRecord } from "../mediaShapes";
 import type { MediaQuery, PageMedia, Relay } from "../ports";
@@ -14,7 +15,7 @@ export class PostByIdQuery implements MediaQuery {
     const data = await this.relay.run(query, { mediaId });
     const info = field(data, RESPONSE_KEYS.mediaInfo);
     const [media] = asArray(field(info, RESPONSE_KEYS.items));
-    if (!isMediaRecord(media)) throw new Error(text.postNotFound);
+    if (!isMediaRecord(media)) throw new UserFacingError(text.postNotFound);
     return media;
   }
 }

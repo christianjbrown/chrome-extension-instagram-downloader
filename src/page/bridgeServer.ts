@@ -6,7 +6,7 @@ import {
   type ProcedureName,
 } from "../shared/bridge";
 import { EVENTS } from "../shared/dom";
-import { errorMessage } from "../shared/errorMessage";
+import { ownSentence, type ErrorLog } from "../shared/plainWords";
 import type {
   PageProcedure,
   ProcedureTable,
@@ -14,8 +14,10 @@ import type {
   RequestListener,
 } from "./ports";
 
-const unknownRequest: BridgeResponse = { ok: false, error: "Unknown request" };
-const invalidRequest: BridgeResponse = { ok: false, error: "Invalid request" };
+// A request this page cannot answer has nothing to tell the person.
+const unanswerable: BridgeResponse = { ok: false };
+// Written before the original of a failure in the console.
+const logLabel = "Instagram downloader:";
 
 type AnyProcedure = PageProcedure<ProcedureName>;
 
@@ -30,6 +32,7 @@ export class BridgeServer implements RequestListener {
     private readonly procedures: ProcedureTable,
     private readonly sender: TrustedSender,
     private readonly refusals: RefusalDetector,
+    private readonly log: ErrorLog,
   ) {}
 
   listen(target: Pick<Window, "addEventListener">): void {
@@ -62,7 +65,7 @@ export class BridgeServer implements RequestListener {
   private respond(name: string, input: unknown): Promise<BridgeResponse> {
     const procedure = this.procedure(name);
     return procedure === undefined
-      ? Promise.resolve(unknownRequest)
+      ? Promise.resolve(unanswerable)
       : this.run(procedure, input);
   }
 
@@ -72,7 +75,7 @@ export class BridgeServer implements RequestListener {
   ): Promise<BridgeResponse> {
     return procedure.isInput(input)
       ? this.attempt(procedure, input)
-      : Promise.resolve(invalidRequest);
+      : Promise.resolve(unanswerable);
   }
 
   private async attempt(
@@ -86,10 +89,14 @@ export class BridgeServer implements RequestListener {
     }
   }
 
+  // The original stays in the page's console: only a sentence written for the
+  // person crosses the bridge.
   private failure(error: unknown): BridgeResponse {
+    this.log.error(logLabel, error);
+    const sentence = ownSentence(error);
     return this.refusals.isRefusal(error)
-      ? { ok: false, error: errorMessage(error), refused: true }
-      : { ok: false, error: errorMessage(error) };
+      ? { ok: false, sentence, refused: true }
+      : { ok: false, sentence };
   }
 
   // The name is only a procedure's when the table it was given has it, as an

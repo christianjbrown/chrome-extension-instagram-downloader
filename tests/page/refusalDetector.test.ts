@@ -11,6 +11,9 @@ describe("refusalDetector", () => {
     new Error("HTTP 429"),
     new Error("feedback_required"),
     "Too many requests",
+    new Error("Instagram would not list who you follow", {
+      cause: "feedback_required",
+    }),
   ])("treats %o as a refusal", (error) => {
     expect(detector.isRefusal(error)).toBe(true);
   });

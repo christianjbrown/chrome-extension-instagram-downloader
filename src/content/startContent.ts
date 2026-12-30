@@ -13,7 +13,7 @@ import { ToastNotifier } from "./ui/notifier";
 import type { Bridge, Scheduler } from "./ports";
 import { DomButtons } from "./ui/buttons";
 import {
-  OwnMessage,
+  PlainMessage,
   ReloadedExtensionWording,
   WordedErrors,
 } from "./errorText";
@@ -76,7 +76,7 @@ export function startContent(
     mediaUrls: isMediaUrl,
     errors: new WordedErrors(
       [new ReloadedExtensionWording()],
-      new OwnMessage(),
+      new PlainMessage(console),
     ),
   };
   new ContentStartup(

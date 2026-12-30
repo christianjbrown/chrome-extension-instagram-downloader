@@ -4,12 +4,15 @@ import {
   type BridgeResponse,
   type ProcedureName,
 } from "../shared/bridge";
+import { UserFacingError } from "../shared/plainWords";
 import { RefusedError } from "../shared/refusal";
 import type { PageTransport, Scheduler } from "./ports";
 
 const text = {
   noAnswer: "The page did not answer",
   unreadable: "The page sent an unreadable answer",
+  // Not for the person: the page's console has what happened.
+  failed: "The page could not answer",
 } as const;
 
 type PostMessage = (
@@ -29,8 +32,14 @@ export interface BridgeEnvironment {
 
 type Failure = Extract<BridgeResponse, { ok: false }>;
 
-const failureOf = ({ error, refused }: Failure): Error =>
-  refused === true ? new RefusedError(error) : new Error(error);
+// The page's sentence, kept as one on this side too.
+const worded = (sentence: string | undefined): Error =>
+  sentence === undefined
+    ? new Error(text.failed)
+    : new UserFacingError(sentence);
+
+const failureOf = ({ sentence, refused }: Failure): Error =>
+  refused === true ? new RefusedError(sentence) : worded(sentence);
 
 function answer(
   response: BridgeResponse,
@@ -63,7 +72,7 @@ export class PageBridge implements PageTransport {
       const channel = this.env.newChannel();
       const cancel = this.env.scheduler.after(this.env.timeoutMs, () => {
         channel.port1.close();
-        reject(new Error(text.noAnswer));
+        reject(new UserFacingError(text.noAnswer));
       });
       channel.port1.onmessage = (event: MessageEvent<unknown>) => {
         cancel();

@@ -84,9 +84,10 @@ describe("FollowingClient", () => {
     ],
   ])("reports status %i with %j as %s", async (status, body, reason) => {
     const failure = client(status, body).client.page("9", undefined);
-    await expect(failure).rejects.toThrow(
-      `Instagram would not list who you follow (${reason})`,
-    );
+    await expect(failure).rejects.toMatchObject({
+      message: "Instagram would not list who you follow",
+      cause: reason,
+    });
     await expect(failure).rejects.not.toBeInstanceOf(RefusedError);
   });
 });
