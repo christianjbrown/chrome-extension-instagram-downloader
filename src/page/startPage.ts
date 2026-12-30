@@ -69,5 +69,6 @@ export function startPage(target: PageWindow, config: PageConfig): void {
     procedures,
     { origin: pageOrigin, source: target },
     refusalDetector(),
+    console,
   ).listen(target);
 }

@@ -1,3 +1,4 @@
+import { UserFacingError } from "../../shared/plainWords";
 import type { DownloadItem } from "../../shared/media";
 import type { ErrorDescriber, MediaFiles } from "../ports";
 import type { ItemDownloader } from "../saving/ports";
@@ -31,7 +32,7 @@ export class StoryDownloader implements StoryDownloads {
         mediaId: kind.mediaId(route),
         asset,
       });
-      if (found === undefined) throw new Error(text.unknownStory);
+      if (found === undefined) throw new UserFacingError(text.unknownStory);
       return this.deps.files.items(await found, kind.owner(route));
     });
   }
@@ -49,7 +50,7 @@ export class StoryDownloader implements StoryDownloads {
   // recognises the route wins.
   private kind(route: StoryRoute): StoryKind<StoryRoute> {
     const kind = this.deps.kinds.find((candidate) => candidate.matches(route));
-    if (kind === undefined) throw new Error(text.unknownStory);
+    if (kind === undefined) throw new UserFacingError(text.unknownStory);
     return kind;
   }
 

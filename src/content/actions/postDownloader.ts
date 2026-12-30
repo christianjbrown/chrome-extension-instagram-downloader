@@ -1,3 +1,4 @@
+import { UserFacingError } from "../../shared/plainWords";
 import type { DownloadItem, InstagramMedia } from "../../shared/media";
 import type { ErrorDescriber, MediaFiles } from "../ports";
 import type { ItemDownloader } from "../saving/ports";
@@ -17,7 +18,7 @@ const slideItems = (
   slide === undefined ? items : items.slice(slide, slide + 1);
 
 function nonEmpty(items: DownloadItem[]): DownloadItem[] {
-  if (items.length === 0) throw new Error(text.nothing);
+  if (items.length === 0) throw new UserFacingError(text.nothing);
   return items;
 }
 
@@ -51,7 +52,7 @@ export class PostDownloader implements PostDownloads {
 
   private found(target: PostTarget): Promise<InstagramMedia> {
     const found = this.deps.finder.find(target);
-    if (found === undefined) throw new Error(text.nothing);
+    if (found === undefined) throw new UserFacingError(text.nothing);
     return found;
   }
 }

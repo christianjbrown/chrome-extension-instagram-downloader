@@ -68,7 +68,13 @@ export interface BridgeRequest {
 
 export type BridgeResponse =
   | { readonly ok: true; readonly value: unknown }
-  | { readonly ok: false; readonly error: string; readonly refused?: true };
+  // The sentence was written for the person. It is missing when the page had
+  // nothing written for them.
+  | {
+      readonly ok: false;
+      readonly sentence?: string | undefined;
+      readonly refused?: true;
+    };
 
 export function isBridgeRequest(data: unknown): data is BridgeRequest {
   return isJsonObject(data) && typeof data.igdlProcedure === "string";
@@ -78,8 +84,11 @@ export function isBridgeRequest(data: unknown): data is BridgeRequest {
 const isRefusalMark = (refused: unknown): boolean =>
   refused === undefined || refused === true;
 
-const isFailureDetail = ({ error, refused }: JsonObject): boolean =>
-  typeof error === "string" && isRefusalMark(refused);
+const isSentence = (sentence: unknown): boolean =>
+  sentence === undefined || typeof sentence === "string";
+
+const isFailureDetail = ({ sentence, refused }: JsonObject): boolean =>
+  isSentence(sentence) && isRefusalMark(refused);
 
 const isFailure = (data: JsonObject): boolean =>
   data.ok === false && isFailureDetail(data);

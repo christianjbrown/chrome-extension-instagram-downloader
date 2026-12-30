@@ -1,4 +1,5 @@
 // Downloads every account the signed-in viewer follows.
+import { UserFacingError } from "../../shared/plainWords";
 import type { FollowingRunner, JobRunner } from "../bulk/ports";
 import type { Command, CurrentViewer, FollowingJobWording } from "./ports";
 
@@ -15,7 +16,8 @@ export class DownloadFollowingCommand implements Command {
       title: this.wording.followingTitle(),
       run: async (folder, signal, reporter) => {
         const viewer = await this.viewers.current();
-        if (viewer === undefined) throw new Error(this.wording.noViewer());
+        if (viewer === undefined)
+          throw new UserFacingError(this.wording.noViewer());
         return this.following.run({ viewer, folder, signal, reporter });
       },
     });

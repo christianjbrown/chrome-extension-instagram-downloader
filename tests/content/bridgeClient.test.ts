@@ -1,3 +1,4 @@
+import { UserFacingError } from "../../src/shared/plainWords";
 import { RefusedError } from "../../src/shared/refusal";
 import { PageBridge } from "../../src/content/bridgeClient";
 import { TimeoutScheduler } from "../../src/content/scheduler";
@@ -34,18 +35,27 @@ describe("PageBridge", () => {
     expect(scheduler.pending.size).toBe(0);
   });
 
-  it("rejects with the page's error", async () => {
-    await expect(
-      bridge(answering({ ok: false, error: "nope" })).call("viewer", {}),
-    ).rejects.toThrow("nope");
+  it("rejects with the page's sentence as one for the person", async () => {
+    const failure = bridge(answering({ ok: false, sentence: "nope" })).call(
+      "viewer",
+      {},
+    );
+    await expect(failure).rejects.toBeInstanceOf(UserFacingError);
+    await expect(failure).rejects.toThrow("nope");
+  });
+
+  it("does not take an unmarked failure's text as a sentence", async () => {
+    const failure = bridge(answering({ ok: false, error: "raw" })).call(
+      "viewer",
+      {},
+    );
+    await expect(failure).rejects.toThrow("The page could not answer");
+    await expect(failure).rejects.not.toBeInstanceOf(UserFacingError);
   });
 
   it("rejects with a RefusedError when the page flags a rate limit", async () => {
     await expect(
-      bridge(answering({ ok: false, error: "wait", refused: true })).call(
-        "viewer",
-        {},
-      ),
+      bridge(answering({ ok: false, refused: true })).call("viewer", {}),
     ).rejects.toBeInstanceOf(RefusedError);
   });
 
@@ -55,9 +65,9 @@ describe("PageBridge", () => {
       "text",
       5,
       {},
-      { ok: false },
       { ok: 1 },
-      { ok: false, error: "x", refused: "yes" },
+      { ok: false, sentence: "x", refused: "yes" },
+      { ok: false, sentence: 5 },
     ])
       await expect(bridge(answering(reply)).call("viewer", {})).rejects.toThrow(
         "unreadable",

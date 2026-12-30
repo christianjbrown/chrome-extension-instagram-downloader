@@ -1,5 +1,6 @@
 // Runs Instagram's own Relay queries through its network layer, which hands
 // back plain JSON rather than the masked fragments its components see.
+import { UserFacingError } from "../shared/plainWords";
 import { isJsonObject, type JsonObject } from "../shared/json";
 import { MEMBERS, MODULES } from "./instagramApi";
 import { callMember } from "../shared/members";
@@ -23,7 +24,7 @@ const hasLoader = (
 
 export function windowRequire(target: LoaderWindow): ModuleRequire {
   return (name) => {
-    if (!hasLoader(target)) throw new Error(text.notLoaded);
+    if (!hasLoader(target)) throw new UserFacingError(text.notLoaded);
     return target.require(name);
   };
 }
@@ -51,7 +52,7 @@ function settle(
   reject: (error: Error) => void,
 ): void {
   const data = responses.find(isJsonObject);
-  if (data === undefined) reject(new Error(text.noData));
+  if (data === undefined) reject(new UserFacingError(text.noData));
   else resolve(data);
 }
 

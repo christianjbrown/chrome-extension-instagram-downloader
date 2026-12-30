@@ -1,5 +1,5 @@
 import {
-  OwnMessage,
+  PlainMessage,
   ReloadedExtensionWording,
   StoppedRunWording,
   WordedErrors,
@@ -10,6 +10,7 @@ import {
   isAbortError,
   isContextInvalidated,
 } from "../../src/content/errors";
+import { GENERIC_SENTENCE } from "../../src/shared/plainWords";
 
 const invalidated = new Error("Extension context invalidated.");
 
@@ -19,12 +20,20 @@ it("recognises a stop", () => {
   expect(isAbortError(new Error("x"))).toBe(false);
 });
 
-it("describes any error as its own message", () => {
-  expect(new OwnMessage().describe(new BlockedError("blocked"))).toBe(
-    "blocked",
-  );
-  expect(new OwnMessage().describe(42)).toBe("42");
+it("shows the sentence an error was given for the person", () => {
+  const messages = new PlainMessage({ error: vi.fn() });
+  expect(messages.describe(new BlockedError("blocked"))).toBe("blocked");
   expect(new BlockedError("b").name).toBe("BlockedError");
+});
+
+it.each([
+  new Error("Unexpected response at items"),
+  new TypeError("Cannot read properties of undefined"),
+  42,
+])("keeps an unknown error to the console: %s", (error) => {
+  const log = { error: vi.fn() };
+  expect(new PlainMessage(log).describe(error)).toBe(GENERIC_SENTENCE);
+  expect(log.error).toHaveBeenCalledWith(expect.any(String), error);
 });
 
 it("recognises a reloaded extension", () => {

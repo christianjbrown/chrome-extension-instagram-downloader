@@ -27,7 +27,10 @@ describe("blobFetcher", () => {
       () => Promise.resolve(new Response("", { status: 403 })),
       () => true,
     );
-    await expect(fetch("u")).rejects.toThrow("Download failed (403)");
+    await expect(fetch("u")).rejects.toMatchObject({
+      message: "Instagram would not send the file",
+      cause: 403,
+    });
   });
 });
 

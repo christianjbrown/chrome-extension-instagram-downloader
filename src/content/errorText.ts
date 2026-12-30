@@ -1,4 +1,8 @@
-import { errorMessage } from "../shared/errorMessage";
+import {
+  GENERIC_SENTENCE,
+  ownSentence,
+  type ErrorLog,
+} from "../shared/plainWords";
 // Turns any error into the words shown to the user.
 import { isAbortError, isContextInvalidated } from "./errors";
 import type { ErrorDescriber, ErrorWording } from "./ports";
@@ -24,10 +28,17 @@ export class WordedErrors implements ErrorDescriber {
   }
 }
 
-// Shows an error's own message, or the value itself when it is not an error.
-export class OwnMessage implements ErrorDescriber {
+// Written before the original of a failure in the console.
+const logLabel = "Instagram downloader:";
+
+// Shows the sentence an error was given for the person, and says only that
+// something went wrong for any other. The original goes to the console.
+export class PlainMessage implements ErrorDescriber {
+  constructor(private readonly log: ErrorLog) {}
+
   describe(error: unknown): string {
-    return errorMessage(error);
+    this.log.error(logLabel, error);
+    return ownSentence(error) ?? GENERIC_SENTENCE;
   }
 }
 

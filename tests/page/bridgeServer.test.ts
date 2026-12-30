@@ -1,4 +1,5 @@
 import { BridgeServer } from "../../src/page/bridgeServer";
+import { UserFacingError } from "../../src/shared/plainWords";
 import type { ProcedureTable } from "../../src/page/ports";
 
 const pageWindow = {} as unknown as MessageEventSource;
@@ -44,10 +45,12 @@ const procedures = {
 } as unknown as ProcedureTable;
 
 describe("BridgeServer", () => {
+  const log = { error: vi.fn() };
   const server = new BridgeServer(
     procedures,
     { origin: "https://www.instagram.com", source: pageWindow },
     { isRefusal: (error) => error instanceof Error && error.message === "x" },
+    log,
   );
 
   it("answers a request on its port", async () => {
@@ -64,8 +67,12 @@ describe("BridgeServer", () => {
     await server.handle(failed.event);
     expect(failed.port.postMessage).toHaveBeenCalledWith({
       ok: false,
-      error: "broken",
+      sentence: undefined,
     });
+    expect(log.error).toHaveBeenCalledWith(
+      expect.any(String),
+      new Error("broken"),
+    );
     const thrown = event({
       igdlProcedure: "postsPage",
       input: { username: "a" },
@@ -73,13 +80,12 @@ describe("BridgeServer", () => {
     await server.handle(thrown.event);
     expect(thrown.port.postMessage).toHaveBeenCalledWith({
       ok: false,
-      error: "plain string",
+      sentence: undefined,
     });
     const unknown = event({ igdlProcedure: "nothing", input: {} });
     await server.handle(unknown.event);
     expect(unknown.port.postMessage).toHaveBeenCalledWith({
       ok: false,
-      error: "Unknown request",
     });
   });
 
@@ -89,7 +95,6 @@ describe("BridgeServer", () => {
       await server.handle(e);
       expect(port.postMessage).toHaveBeenCalledWith({
         ok: false,
-        error: "Unknown request",
       });
     }
     for (const input of [null, [], { mediaId: "../x" }, "x"]) {
@@ -97,7 +102,6 @@ describe("BridgeServer", () => {
       await server.handle(e);
       expect(port.postMessage).toHaveBeenCalledWith({
         ok: false,
-        error: "Invalid request",
       });
     }
   });
@@ -127,6 +131,25 @@ describe("BridgeServer", () => {
     });
   });
 
+  it("sends the sentence an error was given for the person", async () => {
+    const worded = new BridgeServer(
+      {
+        viewer: procedure(() =>
+          Promise.reject(new UserFacingError("Post not found")),
+        ),
+      } as unknown as ProcedureTable,
+      { origin: "https://www.instagram.com", source: pageWindow },
+      { isRefusal: () => false },
+      log,
+    );
+    const { port, event: e } = event({ igdlProcedure: "viewer", input: {} });
+    await worded.handle(e);
+    expect(port.postMessage).toHaveBeenCalledWith({
+      ok: false,
+      sentence: "Post not found",
+    });
+  });
+
   it("flags a rate limit so the content script knows to wait", async () => {
     const refused = event({
       igdlProcedure: "account",
@@ -135,7 +158,7 @@ describe("BridgeServer", () => {
     await server.handle(refused.event);
     expect(refused.port.postMessage).toHaveBeenCalledWith({
       ok: false,
-      error: "x",
+      sentence: undefined,
       refused: true,
     });
   });

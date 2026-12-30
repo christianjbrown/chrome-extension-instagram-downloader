@@ -1,4 +1,5 @@
 // Saves the full-size picture of the profile the button sits on.
+import { UserFacingError } from "../../shared/plainWords";
 import type { Bridge, ErrorDescriber } from "../ports";
 import type { ItemDownloader } from "../saving/ports";
 import type { Notifier } from "../ui/ports";
@@ -45,7 +46,7 @@ export class ProfilePictureCommand implements UsernameCommand {
 
   private pictureOf(account: Account): string {
     if (account.profilePicUrl === undefined)
-      throw new Error(this.wording.noPicture());
+      throw new UserFacingError(this.wording.noPicture());
     return account.profilePicUrl;
   }
 }

@@ -1,6 +1,8 @@
 // The ways a run can end that are not an ordinary failure, and how to tell
 // them apart.
-export class BlockedError extends Error {
+
+import { UserFacingError } from "../shared/plainWords";
+export class BlockedError extends UserFacingError {
   override readonly name = "BlockedError";
 }
 
